@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard E-Commerce</title>
+    <!-- Cargamos Chart.js para los gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Cargamos PapaParse para leer el CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .chart-box {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .chart-box h2 {
+            font-size: 1.2rem;
+            text-align: center;
+            color: #34495e;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Dashboard de Ventas E-Commerce</h1>
+    
+    <div class="dashboard-container">
+        <div class="chart-box">
+            <h2>Ventas por Categoría</h2>
+            <canvas id="graficoCategorias"></canvas>
+        </div>
+        <div class="chart-box">
+            <h2>Niveles de Servicio de Envío</h2>
+            <canvas id="graficoPagos"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Aquí va la lógica para leer los datos
+        document.addEventListener("DOMContentLoaded", function() {
+            // Leemos el archivo CSV. Nota: Asegúrate de que el nombre coincida exactamente.
+            Papa.parse("Amazon Sale Report.csv", {
+                download: true,
+                header: true,
+                complete: function(results) {
+                    const datos = results.data;
+                    
+                    // Variables para guardar los conteos
+                    let ventasPorCategoria = {};
+                    let metodosPago = {};
+
+                    // Recorremos los datos (solo procesamos 5000 filas para que no se trabe al inicio)
+                    // Puedes quitar el .slice(0, 5000) después si quieres procesar todo
+                    datos.slice(0, 5000).forEach(fila => {
+                        // 1. Contar categorías (buscamos la columna 'Category')
+                        let categoria = fila['Category'] || "Sin Categoría";
+                        ventasPorCategoria[categoria] = (ventasPorCategoria[categoria] || 0) + 1;
+
+                        // 2. Contar métodos de pago (buscamos la columna 'payment-method' o similar)
+                        // Nota: Revisa cómo se llama exactamente la columna en tu CSV. A veces tiene espacios.
+                        let envio = fila['ship-service-level'] || "Otro";
+                        metodosPago[envio] = (metodosPago[envio] || 0) + 1;
+                    });
+
+                    // --- GRÁFICO 1: Categorías (Gráfico de Barras) ---
+                    const ctxCategorias = document.getElementById('graficoCategorias').getContext('2d');
+                    new Chart(ctxCategorias, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(ventasPorCategoria),
+                            datasets: [{
+                                label: 'Cantidad de Ventas',
+                                data: Object.values(ventasPorCategoria),
+                                backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                                borderColor: 'rgba(54, 162, 235, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: { responsive: true }
+                    });
+
+                    // --- GRÁFICO 2: Métodos de Pago (Gráfico de Torta) ---
+                    const ctxPagos = document.getElementById('graficoPagos').getContext('2d');
+                    new Chart(ctxPagos, {
+                        type: 'pie',
+                        data: {
+                            labels: Object.keys(metodosPago),
+                            datasets: [{
+                                data: Object.values(metodosPago),
+                                backgroundColor: [
+                                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'
+                                ]
+                            }]
+                        },
+                        options: { responsive: true }
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
